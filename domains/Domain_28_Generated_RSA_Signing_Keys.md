@@ -22,36 +22,18 @@ Domain 28 covers **SIG** key generation (signing keys).
 
 ## Gap
 
-**No ML-DSA key generation provider exists (GAP-15).**
+**GAP-15 Key Generation Provider Implemented:** `GeneratedMlDsaKeyProvider` and `GeneratedMlDsaKeyProviderFactory` (ID `mldsa-generated`) were implemented in commit `1b9c9a889a` ([#55099](https://github.com/keycloak/keycloak/pull/55099), closes [#44142](https://github.com/keycloak/keycloak/issues/44142)).
 
-### Missing: `GeneratedAKPKeyProviderFactory`
+Key generation supports ML-DSA-44, ML-DSA-65 (default), and ML-DSA-87 with fallback key generation via `createFallbackKeys()`, gated by `Profile.Feature.OAUTH_ML_DSA`.
 
-Currently, Keycloak has key provider factories for:
-- `GeneratedRsaKeyProviderFactory` — RSA-2048/4096
-- `GeneratedEcdsaKeyProviderFactory` — ECDSA with P-256/384/521
-- `GeneratedEddsaKeyProviderFactory` — EdDSA with Ed25519
-
-There is **no equivalent for ML-DSA** (AKP key type). Without this:
-- Realms cannot auto-generate ML-DSA keys
-- Operators must manually import ML-DSA keys from external sources
-- The `DefaultKeyManager.createFallbackKeys()` mechanism won't create ML-DSA keys
-
-### CryptoProvider.getKeyPairGen() gap
-
-`CryptoProvider.getKeyPairGen(String algorithm)` must support ML-DSA algorithm names:
-- `ML-DSA-44`
-- `ML-DSA-65`
-- `ML-DSA-87`
-
-BouncyCastle already supports ML-DSA key generation, but Keycloak's `CryptoProvider` abstraction needs to be extended to invoke it.
+### Remaining Follow-ups
+1. **`DefaultKeyProviders` bootstrap:** New realms still bootstrap RSA only (Domain 46).
+2. **`CryptoProvider` routing:** Key generation calls `KeyPairGenerator.getInstance(algorithm)` without a named provider instead of routing through `CryptoIntegration.getProvider().getKeyPairGen(...)` (impacting FIPS mode).
+3. **ML-DSA Signature Provider:** End-to-end token signing requires `SignatureProviderFactory` implementation.
 
 ## Current PQC State
 
-**BLOCKED**
-
-ML-DSA signing cannot work end-to-end until realms can generate ML-DSA keys. This is the **foundational gap** for all ML-DSA signing domains.
-
-**GAP-15 is HIGH priority** because it blocks all other ML-DSA work from being complete.
+**PARTIAL** (ML-DSA key provider implemented; bootstrap, signature providers, and `CryptoProvider` routing remain open)
 
 ## Required Changes
 

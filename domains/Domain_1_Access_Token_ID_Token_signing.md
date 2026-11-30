@@ -30,15 +30,15 @@ Early groundwork is in place but token signing cannot use ML-DSA end-to-end. `Al
 
 ## Required Changes — Summary
 
-| # | File / Location | Change |
-|---|-----------------|--------|
-| 1 | `core/.../crypto/JavaAlgorithm.java` | Add ML-DSA constants + cases in `getJavaAlgorithm()` and `getKeyType()` |
-| 2 | `services/.../crypto/MLDsa{44,65,87}SignatureProviderFactory.java` | New classes (×3) — one factory per security level |
-| 3 | `services/.../crypto/MLDsaSignatureProvider.java` | New class — `SignatureProvider` using `KeyType.AKP` |
-| 4 | `META-INF/services/...SignatureProviderFactory` | Register the three new factories |
-| 5 | `services/.../keys/GeneratedMLDsaKeyProvider.java` | New class — loads stored ML-DSA keypair from component config |
-| 6 | `services/.../keys/GeneratedMLDsaKeyProviderFactory.java` | New class — generates keypair on first use, implements `createFallbackKeys()` |
-| 7 | `META-INF/services/...KeyProviderFactory` | Register `GeneratedMLDsaKeyProviderFactory` |
+| # | File / Location | Change | Status |
+|---|-----------------|--------|--------|
+| 1 | `core/.../crypto/JavaAlgorithm.java` | Add ML-DSA constants + cases in `getJavaAlgorithm()` and `getKeyType()` | ⏳ Pending |
+| 2 | `services/.../crypto/MLDsa{44,65,87}SignatureProviderFactory.java` | New classes (×3) — one factory per security level | ⏳ Pending |
+| 3 | `services/.../crypto/MLDsaSignatureProvider.java` | New class — `SignatureProvider` using `KeyType.AKP` | ⏳ Pending |
+| 4 | `META-INF/services/...SignatureProviderFactory` | Register the three new factories | ⏳ Pending |
+| 5 | `services/.../keys/GeneratedMlDsaKeyProvider.java` | Loads stored ML-DSA keypair from component config | ✅ **Done** (`1b9c9a889a`) |
+| 6 | `services/.../keys/GeneratedMlDsaKeyProviderFactory.java` | Generates keypair on first use, implements `createFallbackKeys()` (`mldsa-generated`) | ✅ **Done** (`1b9c9a889a`) |
+| 7 | `META-INF/services/...KeyProviderFactory` | Register `GeneratedMlDsaKeyProviderFactory` | ✅ **Done** (`1b9c9a889a`) |
 
 ---
 
@@ -166,125 +166,11 @@ org.keycloak.crypto.MLDsa87SignatureProviderFactory
 
 ---
 
-## 5. New `GeneratedMLDsaKeyProvider` + factory
+## 5. `GeneratedMlDsaKeyProvider` + Factory (Implemented in `1b9c9a889a`)
 
-### `services/.../keys/GeneratedMLDsaKeyProvider.java`
+`GeneratedMlDsaKeyProvider` and `GeneratedMlDsaKeyProviderFactory` (ID `mldsa-generated`, default algorithm ML-DSA-65) are implemented in `services/src/main/java/org/keycloak/keys/`, gated by `Profile.Feature.OAUTH_ML_DSA` (`oauth-ml-dsa`).
 
-Analogous to `GeneratedEddsaKeyProvider`. Loads the stored keypair from component config and reconstructs it using the ML-DSA `KeyFactory`:
-
-```java
-public class GeneratedMLDsaKeyProvider extends AbstractMLDsaKeyProvider {
-
-    public GeneratedMLDsaKeyProvider(RealmModel realm, ComponentModel model) {
-        super(realm, model);
-    }
-
-    @Override
-    protected KeyWrapper loadKey(RealmModel realm, ComponentModel model) {
-        String privateKeyEncoded = model.getConfig().getFirst(MLDSA_PRIVATE_KEY_CONFIG);
-        String publicKeyEncoded  = model.getConfig().getFirst(MLDSA_PUBLIC_KEY_CONFIG);
-        String algorithm         = model.getConfig().getFirst(MLDSA_ALGORITHM_CONFIG);
-
-        try {
-            KeyFactory kf = KeyFactory.getInstance(algorithm);
-
-            PrivateKey privateKey = kf.generatePrivate(
-                new PKCS8EncodedKeySpec(Base64.getMimeDecoder().decode(privateKeyEncoded)));
-            PublicKey publicKey = kf.generatePublic(
-                new X509EncodedKeySpec(Base64.getMimeDecoder().decode(publicKeyEncoded)));
-
-            return createKeyWrapper(new KeyPair(publicKey, privateKey), algorithm);
-        } catch (Exception e) {
-            logger.warnf("Failed to load ML-DSA key: %s", e.toString());
-            return null;
-        }
-    }
-}
-```
-
-### `services/.../keys/GeneratedMLDsaKeyProviderFactory.java`
-
-Analogous to `GeneratedEddsaKeyProviderFactory`. Generates a fresh keypair on first use and implements `createFallbackKeys()`:
-
-```java
-public class GeneratedMLDsaKeyProviderFactory extends AbstractMLDsaKeyProviderFactory {
-
-    public static final String ID = "mldsa-generated";
-    // ML-DSA-65 recommended as default: 128-bit post-quantum security, NIST security level 3
-    public static final String DEFAULT_ALGORITHM = Algorithm.ML_DSA_65;
-
-    @Override
-    public String getId() { return ID; }
-
-    @Override
-    public KeyProvider create(KeycloakSession session, ComponentModel model) {
-        return new GeneratedMLDsaKeyProvider(session.getContext().getRealm(), model);
-    }
-
-    @Override
-    public boolean createFallbackKeys(KeycloakSession session, KeyUse keyUse, String algorithm) {
-        if (keyUse.equals(KeyUse.SIG) && (
-                algorithm.equals(Algorithm.ML_DSA_44) ||
-                algorithm.equals(Algorithm.ML_DSA_65) ||
-                algorithm.equals(Algorithm.ML_DSA_87))) {
-
-            RealmModel realm = session.getContext().getRealm();
-            ComponentModel generated = new ComponentModel();
-            generated.setName("fallback-" + algorithm);
-            generated.setParentId(realm.getId());
-            generated.setProviderId(ID);
-            generated.setProviderType(KeyProvider.class.getName());
-
-            MultivaluedHashMap<String, String> config = new MultivaluedHashMap<>();
-            config.putSingle(Attributes.PRIORITY_KEY, "-100");
-            config.putSingle(MLDSA_ALGORITHM_CONFIG, algorithm);
-            generated.setConfig(config);
-
-            realm.addComponentModel(generated);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public void validateConfiguration(KeycloakSession session, RealmModel realm,
-                                      ComponentModel model) throws ComponentValidationException {
-        super.validateConfiguration(session, realm, model);
-
-        String algorithm = model.get(MLDSA_ALGORITHM_CONFIG);
-        if (algorithm == null) algorithm = DEFAULT_ALGORITHM;
-
-        if (!(model.contains(MLDSA_PRIVATE_KEY_CONFIG) && model.contains(MLDSA_PUBLIC_KEY_CONFIG))) {
-            generateKeys(model, algorithm);
-        }
-    }
-
-    private void generateKeys(ComponentModel model, String algorithm) {
-        try {
-            KeyPair keyPair = KeyUtils.generateMLDsaKeyPair(algorithm);
-            model.put(MLDSA_PRIVATE_KEY_CONFIG,
-                Base64.getEncoder().encodeToString(keyPair.getPrivate().getEncoded()));
-            model.put(MLDSA_PUBLIC_KEY_CONFIG,
-                Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()));
-            model.put(MLDSA_ALGORITHM_CONFIG, algorithm);
-        } catch (Throwable t) {
-            throw new ComponentValidationException("Failed to generate ML-DSA keys", t);
-        }
-    }
-}
-```
-
-**Note:** `KeyUtils.generateMLDsaKeyPair(algorithm)` requires a new helper method in `common/.../util/KeyUtils.java` analogous to `generateEddsaKeyPair()`, calling `KeyPairGenerator.getInstance(algorithm)` (e.g. `"ML-DSA-65"`) against the configured crypto provider.
-
----
-
-## 7. Register `KeyProviderFactory` service
-
-Append to `services/src/main/resources/META-INF/services/org.keycloak.keys.KeyProviderFactory`:
-
-```
-org.keycloak.keys.GeneratedMLDsaKeyProviderFactory
-```
+They implement `KeyProvider` and `KeyProviderFactory` directly and support fallback key generation via `createFallbackKeys()`. Key generation calls `KeyPairGenerator.getInstance(algorithm)` directly and is registered in `META-INF/services/org.keycloak.keys.KeyProviderFactory`.
 
 ---
 

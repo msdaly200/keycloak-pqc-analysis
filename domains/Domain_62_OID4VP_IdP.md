@@ -20,7 +20,7 @@ Keycloak acting as an OID4VP *verifier*: it signs the request object sent to the
 - `services/src/main/java/org/keycloak/broker/oid4vp/ParsedResponse.java`
 - `services/src/main/java/org/keycloak/broker/oid4vp/RequestContext.java`
 - `services/src/main/java/org/keycloak/broker/oid4vp/ResponseMode.java`
-- `server-spi-private/src/main/java/org/keycloak/broker/provider/TrustMaterialSdJwtIssuerResolver.java`
+- `services/src/main/java/org/keycloak/broker/provider/TrustMaterialSdJwtIssuerResolver.java`
 
 ## Gaps
 
@@ -29,17 +29,17 @@ Keycloak acting as an OID4VP *verifier*: it signs the request object sent to the
 **File:** `broker/oid4vp/OID4VPIdentityProvider.java`
 
 ```java
-// Line 83
+// Line 75
 private static final List<String> ACCEPTED_ALGORITHMS = List.of(Algorithm.ES256);
 
-// Lines 196–197 (signingKey())
+// Lines 175–176 (signingKey())
 getKeyIncludingDisabled(realm, kid, KeyUse.SIG, Algorithm.ES256)
 getActiveKey(realm, KeyUse.SIG, Algorithm.ES256)
 ```
 
 `ACCEPTED_ALGORITHMS` is used by `OID4VPIdentityProviderEndpoint.requireAcceptedAlgorithm()` to actively reject all non-ES256 VP token signatures at runtime — including ML-DSA. Even after ML-DSA providers exist, OID4VP will silently fail at the algorithm enforcement layer.
 
-Developer-acknowledged TODO at line 81.
+Developer-acknowledged TODO at lines 73–74.
 
 **Fix:** Replace `ACCEPTED_ALGORITHMS` hardcoded list with a configurable/SPI-driven set; update `signingKey()` to select from the configured algorithm. The `SIGNING_KEY_ID` config attribute in `OID4VPIdentityProviderConfig` already provides the configuration surface.
 
@@ -55,7 +55,7 @@ Both are spec-gated: the HAIP (High Assurance Interoperability Profile) currentl
 
 ### GAP-32 — x5c Leaf-Key Conversion Is RSA/EC Only (MEDIUM)
 
-**File:** `server-spi-private/.../broker/provider/TrustMaterialSdJwtIssuerResolver.java` (line 65) → `core/.../crypto/X509CertificateChainValidator.java` (`toJwk`, lines 116–126)
+**File:** `services/.../broker/provider/TrustMaterialSdJwtIssuerResolver.java` (line 65) → `core/.../crypto/X509CertificateChainValidator.java` (`toJwk`, lines 116–126)
 
 Inbound trusted-issuer SD-JWT credentials that carry an `x5c` header are validated through `TrustMaterialIdentityProvider.validateX509Chain()`, which converts the leaf key to a JWK for RSA and EC keys only. An ML-DSA leaf certificate is rejected even once ML-DSA providers exist. The `kid`/JWKS path is unaffected.
 

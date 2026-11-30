@@ -2,7 +2,7 @@
 
 **Parent Feature Issue:** [#43690 - Post-Quantum Cryptography (PQC) readiness](https://github.com/keycloak/keycloak/issues/43690)
 
-**Last Updated:** 2026-11-17
+**Last Updated:** 2026-11-30
 
 ---
 
@@ -12,7 +12,7 @@
 
 | Tracked Issues | 🟢 Open | 🟣 Closed | Domains Analysed | 🔴 New Issues Needed |
 |:-:|:-:|:-:|:-:|:-:|
-| **68** | **51** | **17** | **63** | **32** |
+| **74** | **54** | **20** | **63** | **32** |
 
 ---
 
@@ -53,8 +53,14 @@ Top-level feature issue tracking full PQC readiness for Keycloak.
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#54160](https://github.com/keycloak/keycloak/issues/54160) | Leverage PQC in Quarkus for incoming and outgoing connections | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#54164](https://github.com/keycloak/keycloak/issues/54164) | Reporting on non-PQC TLS key exchange algorithms | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#54175](https://github.com/keycloak/keycloak/issues/54175) | Document experimental PQC modes | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
-| [#46333](https://github.com/keycloak/keycloak/issues/46333) | Audit and Upgrade Cryptographic Defaults | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | milestone | 0 of 1 | **1** | |
+| [#46333](https://github.com/keycloak/keycloak/issues/46333) | Audit and Upgrade Cryptographic Defaults | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | milestone | 0 of 7 | **7** | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#46336](https://github.com/keycloak/keycloak/issues/46336) | Cryptographic Inventory for Keycloak | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#29690](https://github.com/keycloak/keycloak/issues/29690) | Use of insecure crypto in keycloak should require voluntary flag enablement. | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | feature | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#37252](https://github.com/keycloak/keycloak/issues/37252) | Remove Insecure SAML Options or Add Warning to UI | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | enhancement | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#55595](https://github.com/keycloak/keycloak/issues/55595) | Remove RSA1_5 from JOSE and OID4VCI encryption | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | enhancement | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#55596](https://github.com/keycloak/keycloak/issues/55596) | Replace polymorphic JOSE EdDSA with Ed25519 and Ed448 | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | enhancement | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#55597](https://github.com/keycloak/keycloak/issues/55597) | Remove legacy Argon2 variants and standardize on Argon2id v1.3 | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | enhancement | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#55598](https://github.com/keycloak/keycloak/issues/55598) | Replace MD5-based alternative lookup cache keys with SHA-256 | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | enhancement | N/A | 0 | |
 | [#48821](https://github.com/keycloak/keycloak/issues/48821) | PQC support for OAuth 2.0 and OpenID Connect | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | milestone | 0 of 4 | **4** | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#43693](https://github.com/keycloak/keycloak/issues/43693) | Support FN-DSA for OAuth and OpenID Connect | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | feature | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#43692](https://github.com/keycloak/keycloak/issues/43692) | ML-DSA support for OAuth and OpenID Connect | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | feature | 2 of 9 | **(9)** | |
@@ -72,9 +78,9 @@ Top-level feature issue tracking full PQC readiness for Keycloak.
 | [#49865](https://github.com/keycloak/keycloak/issues/49865) | Milestone for cookies to be PQC ready | <span style="color: #7c3aed; font-weight: bold;">🟣 CLOSED</span> | milestone | 2 of 2 | **(2)** | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#49858](https://github.com/keycloak/keycloak/issues/49858) | Increase AES default from 128 to 256 in KC_RESTART cookie | <span style="color: #7c3aed; font-weight: bold;">🟣 CLOSED</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#49860](https://github.com/keycloak/keycloak/issues/49860) | Use SHA384 or SHA512 for hashing for AUTH_SESSION_ID_HASH and SESSION cookies | <span style="color: #7c3aed; font-weight: bold;">🟣 CLOSED</span> | task | N/A | 0 | |
-| [#50084](https://github.com/keycloak/keycloak/issues/50084) | ML-DSA support for WebAuthn/Passkeys | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | milestone | 0 of 2 | **(2)** | |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#50085](https://github.com/keycloak/keycloak/issues/50085) | Upgrade WebAuthn4j to a version with ML-DSA support | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#50086](https://github.com/keycloak/keycloak/issues/50086) | Add ML-DSA COSE algorithm IDs to WebAuthn policies | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
+| [#50084](https://github.com/keycloak/keycloak/issues/50084) | ML-DSA support for WebAuthn/Passkeys | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | milestone | 2 of 2 | **(2)** | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#50085](https://github.com/keycloak/keycloak/issues/50085) | Upgrade WebAuthn4j to a version with ML-DSA support | <span style="color: #7c3aed; font-weight: bold;">🟣 CLOSED</span> | task | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#50086](https://github.com/keycloak/keycloak/issues/50086) | Add ML-DSA COSE algorithm IDs to WebAuthn policies | <span style="color: #7c3aed; font-weight: bold;">🟣 CLOSED</span> | task | N/A | 0 | |
 | [#50292](https://github.com/keycloak/keycloak/issues/50292) | PQC support for SAML 2.0 | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | milestone | 0 of 2 | **(2)** | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#50294](https://github.com/keycloak/keycloak/issues/50294) | Add ML-DSA algorithm support for XMLSignatureUtil and XMLEncryptionUtil | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | feature | N/A | **(2)** | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#51421](https://github.com/keycloak/keycloak/issues/51421) | Add generated keys provider for ML-DSA (SAML) | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
@@ -84,13 +90,13 @@ Top-level feature issue tracking full PQC readiness for Keycloak.
 | [#50868](https://github.com/keycloak/keycloak/issues/50868) | Make embedded Infinispan support PQC | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | [#50938](https://github.com/keycloak/keycloak/issues/50938) | Loadtesting with PQC enabled | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | [#50941](https://github.com/keycloak/keycloak/issues/50941) | Update the proxy quickstarts to use PQC | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
-| [#52814](https://github.com/keycloak/keycloak/issues/52814) | PQC readiness for authentication flows | <span style="color: #d97706; font-weight: bold;">🔵 OPEN</span> | milestone | 0 of 7 | **7** | |
+| [#52814](https://github.com/keycloak/keycloak/issues/52814) | PQC readiness for authentication flows | <span style="color: #d97706; font-weight: bold;">🔵 OPEN</span> | milestone | 1 of 7 | **7** | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52815](https://github.com/keycloak/keycloak/issues/52815) | JWK Thumbprint and JWKS Endpoint: Add AKP (ML-DSA) key type support | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52816](https://github.com/keycloak/keycloak/issues/52816) | Attestation-Based Client Auth: Implement algorithm enforcement and fix AKP cnf.jwk thumbprint path | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52817](https://github.com/keycloak/keycloak/issues/52817) | Client Asymmetric Signature Verifier: Add AKP verifier path for private_key_jwt | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52818](https://github.com/keycloak/keycloak/issues/52818) | OIDC IdP Broker: Make outbound client assertion signing algorithm configurable | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52819](https://github.com/keycloak/keycloak/issues/52819) | FAPI Client Policy Executor: Add ML-DSA | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52820](https://github.com/keycloak/keycloak/issues/52820) | WebAuthn: Update WebAuthnRegister and WebAuthnAuthenticator for ML-DSA | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52820](https://github.com/keycloak/keycloak/issues/52820) | WebAuthn: Update WebAuthnRegister and WebAuthnAuthenticator for ML-DSA | <span style="color: #7c3aed; font-weight: bold;">🟣 CLOSED</span> | task | N/A | 0 | |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↳ [#52821](https://github.com/keycloak/keycloak/issues/52821) | Client SDK JWTClientCredentialsProvider: Add AKP case to setupKeyPair() | <span style="color: #059669; font-weight: bold;">🟢 OPEN</span> | task | N/A | 0 | |
 
 ---
@@ -242,4 +248,4 @@ The following domains are covered by issues in the hierarchy:
 ---
 
 **Analysis Source:** `pqc_overview.html` (63 domains analyzed)
-**GitHub Issue Hierarchy:** Verified from GitHub API (2026-11-17)
+**GitHub Issue Hierarchy:** Verified from GitHub API (2026-11-30)

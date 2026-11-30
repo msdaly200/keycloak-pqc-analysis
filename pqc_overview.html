@@ -196,6 +196,8 @@
   <td class="files">
     <code>jose/jws/DefaultTokenManager.java</code><br />
     <code>crypto/AsymmetricSignatureProvider.java</code><br />
+    <code>keys/GeneratedMlDsaKeyProvider.java</code><br />
+    <code>keys/GeneratedMlDsaKeyProviderFactory.java</code><br />
     <code>crypto/RS*SignatureProviderFactory.java</code><br />
     <code>crypto/PS*SignatureProviderFactory.java</code><br />
     <code>crypto/ES*SignatureProviderFactory.java</code><br />
@@ -206,10 +208,10 @@
   <td>RSA (RS*/PS*), ECDSA (ES*), EdDSA token signing</td>
   <td>
     <span class="pqc pqc-partial">PARTIAL</span><br />
-    Early groundwork only. <code>Algorithm.java</code> has ML-DSA constants and <code>KeyType.AKP</code> exists. No ML-DSA <code>SignatureProviderFactory</code> or <code>KeyProvider</code> wired yet. Token signing cannot use ML-DSA end-to-end. <a class="gap-tag" href="#gap-15">GAP-15</a>
+    Groundwork in progress. <code>Algorithm.java</code> has ML-DSA constants, <code>KeyType.AKP</code> exists, and <code>GeneratedMlDsaKeyProvider(Factory)</code> (<code>mldsa-generated</code>) is available under the experimental <code>oauth-ml-dsa</code> feature flag. However, no ML-DSA <code>SignatureProviderFactory</code> exists, <code>JavaAlgorithm</code> lacks ML-DSA mappings, and default bootstrap is RSA-only. Token signing cannot use ML-DSA end-to-end. <a class="gap-tag" href="#gap-15">GAP-15</a>
   </td>
   <td>
-    Implement ML-DSA <code>SignatureProviderFactory</code> + <code>KeyProvider</code>; wire <code>JavaAlgorithm</code> mappings for ML-DSA-44/65/87. Tracked under <a class="gap-tag" href="#gap-15">GAP-15</a> / <a href="https://github.com/keycloak/keycloak/issues/43692">43692</a>.<br/><a href="domains/Domain_1_Access_Token_ID_Token_signing.md" class="detail-link">→ View implementation plan</a>
+    Implement ML-DSA <code>SignatureProviderFactory</code>; wire <code>JavaAlgorithm</code> mappings for ML-DSA-44/65/87; add ML-DSA to realm bootstrap (<a class="gap-tag" href="#gap-15">GAP-15</a> / <a href="https://github.com/keycloak/keycloak/issues/43692">#43692</a> / <a href="https://github.com/keycloak/keycloak/issues/48824">#48824</a>).<br/><a href="domains/Domain_1_Access_Token_ID_Token_signing.md" class="detail-link">→ View implementation plan</a>
   </td>
 </tr>
 
@@ -486,17 +488,18 @@
   <td class="files">
     <code>authentication/requiredactions/WebAuthnRegister.java</code><br />
     <code>credential/WebAuthnCredentialProvider.java</code><br />
+    <code>crypto/WebAuthnSignatureAlgorithms.java</code><br />
     <code>server-spi/…/models/WebAuthnPolicy.java</code>
   </td>
   <td>ECDSA (COSE -7/-35/-36); RSA-PKCS1v15 (COSE -257/-258/-259)<br /><em>(delegated to WebAuthn4J library)</em></td>
   <td><span class="cat sign">SIGN</span></td>
   <td>ECDSA (COSE alg -7, -35, -36) and RSA (COSE alg -257, -258, -259) in authenticator key attestation and assertion verification</td>
   <td>
-    <span class="pqc pqc-external">EXTERNAL DEPENDENCY</span><br />
-    FIDO2/WebAuthn spec does not yet standardise PQC algorithms. COSE has no ML-DSA assignment. Blocked on FIDO Alliance and W3C. <code>WebAuthnPolicy</code> algorithm list and <code>WebAuthnRegister</code> conversion logic will need updating once standards are available.
+    <span class="pqc pqc-partial">PARTIAL</span><br />
+    Experimental support added. <code>WebAuthnSignatureAlgorithms</code> maps ML-DSA-44/65/87 to COSE identifiers via WebAuthn4J 0.32.0 under the experimental <code>webauthn-ml-dsa</code> feature flag (requires JDK 24+ or BouncyCastle non-FIPS). However, default <code>WebAuthnPolicy</code> remains ES256/RS256, FIPS mode lacks ML-DSA (<a class="gap-tag" href="#gap-6">GAP-6</a>), and FIDO Alliance/W3C standardization for hardware authenticators is still ongoing.
   </td>
   <td>
-    No actionable Keycloak work until FIDO2/WebAuthn spec defines PQC COSE algorithm identifiers. Monitor upstream specs.<br />
+    Enable <code>webauthn-ml-dsa</code> feature flag and configure ML-DSA in <code>WebAuthnPolicy</code> for experimental deployments. Monitor upstream FIDO Alliance/W3C specifications and BC-FIPS readiness (<a class="gap-tag" href="#gap-6">GAP-6</a>).<br />
     <a href="domains/Domain_14_WebAuthn_Passkeys.md" class="detail-link">→ View implementation plan</a>
   </td>
 </tr>
@@ -801,7 +804,7 @@
   <td>Hardcoded ES256 for request object signing and VP token algorithm enforcement; ECDH-ES secp256r1 hardcoded for response encryption (HAIP spec-gated)</td>
   <td>
     <span class="pqc pqc-blocked">BLOCKED</span><br />
-    Signing: <code>OID4VPIdentityProvider.signingKey()</code> hardcodes <code>Algorithm.ES256</code> at lines 210–211 for both active-key lookup and kid-based lookup. <code>ACCEPTED_ALGORITHMS = List.of(Algorithm.ES256)</code> (line 85) is used by <code>OID4VPIdentityProviderEndpoint.requireAcceptedAlgorithm()</code> to actively reject all non-ES256 algorithms, including ML-DSA. Even after ML-DSA providers exist, VP tokens signed with ML-DSA will be rejected at runtime. Encryption: <code>EphemeralKey.generate()</code> hardcodes <code>secp256r1</code> (line: <code>CURVE_SEC = "secp256r1"</code>); <code>ResponseEncryption.KEY_MANAGEMENT_ALG = ECDH_ES</code> — spec-gated by HAIP which currently mandates ECDH-ES/P-256 for <code>direct_post.jwt</code>. Developer-acknowledged TODO at line 81. Inbound: trusted SD-JWT issuer keys presented with an <code>x5c</code> header are resolved by <code>TrustMaterialSdJwtIssuerResolver</code> via the same RSA/EC-only <code>X509CertificateChainValidator.toJwk()</code> (GAP-32). <a class="gap-tag" href="#gap-24">GAP-24</a> <a class="gap-tag" href="#gap-25">GAP-25</a>
+    Signing: <code>OID4VPIdentityProvider.signingKey()</code> hardcodes <code>Algorithm.ES256</code> at lines 175–176 for both active-key lookup and kid-based lookup. <code>ACCEPTED_ALGORITHMS = List.of(Algorithm.ES256)</code> (line 75) is used by <code>OID4VPIdentityProviderEndpoint.requireAcceptedAlgorithm()</code> to actively reject all non-ES256 algorithms, including ML-DSA. Even after ML-DSA providers exist, VP tokens signed with ML-DSA will be rejected at runtime. Encryption: <code>EphemeralKey.generate()</code> hardcodes <code>secp256r1</code> (line: <code>CURVE_SEC = "secp256r1"</code>); <code>ResponseEncryption.KEY_MANAGEMENT_ALG = ECDH_ES</code> — spec-gated by HAIP which currently mandates ECDH-ES/P-256 for <code>direct_post.jwt</code>. Developer-acknowledged TODO at lines 73–74. Inbound: trusted SD-JWT issuer keys presented with an <code>x5c</code> header are resolved by <code>TrustMaterialSdJwtIssuerResolver</code> via the same RSA/EC-only <code>X509CertificateChainValidator.toJwk()</code> (GAP-32). <a class="gap-tag" href="#gap-24">GAP-24</a> <a class="gap-tag" href="#gap-25">GAP-25</a>
   </td>
   <td>
     (1) Replace <code>ACCEPTED_ALGORITHMS</code> hardcoded list with a configurable/SPI-driven set; update <code>signingKey()</code> to select from configured algorithm. (2) Track HAIP spec evolution for ECDH-ES/ML-KEM response encryption once the spec gates lift. No GitHub issue yet — requires a new issue under the PQC tracking parent. <a class="gap-tag" href="#gap-24">GAP-24</a> <a class="gap-tag" href="#gap-25">GAP-25</a> <a class="gap-tag" href="#gap-32">GAP-32</a>
@@ -1008,17 +1011,19 @@
   <td class="files">
     <code>keys/GeneratedRsaKeyProviderFactory.java</code><br />
     <code>keys/AbstractGeneratedRsaKeyProviderFactory.java</code><br />
-    <code>keys/AbstractRsaKeyProvider.java</code>
+    <code>keys/AbstractRsaKeyProvider.java</code><br />
+    <code>keys/GeneratedMlDsaKeyProvider.java</code><br />
+    <code>keys/GeneratedMlDsaKeyProviderFactory.java</code>
   </td>
   <td>RSA 2048/4096 key pair generation for SIG use</td>
   <td><span class="cat sign">SIGN</span></td>
   <td>RSA key generation (quantum-vulnerable key pair)</td>
   <td>
-    <span class="pqc pqc-blocked">BLOCKED</span><br />
-    No <code>GeneratedAKPKeyProviderFactory</code> equivalent exists. <code>DefaultKeyManager.createFallbackKeys()</code> mechanism does not know about ML-DSA. <code>CryptoProvider.getKeyPairGen(String algorithm)</code> will need to support ML-DSA names. <a class="gap-tag" href="#gap-15">GAP-15</a>
+    <span class="pqc pqc-partial">PARTIAL</span><br />
+    <code>GeneratedMlDsaKeyProviderFactory</code> (ID <code>mldsa-generated</code>) now exists behind the experimental <code>oauth-ml-dsa</code> feature flag, supporting ML-DSA-44/65/87 with fallback key generation. However, key generation uses <code>KeyPairGenerator.getInstance()</code> directly (not routed through <code>CryptoProvider</code>, impacting FIPS/Elytron), no ML-DSA <code>SignatureProviderFactory</code> exists, and <code>DefaultKeyProviders</code> bootstrap does not include ML-DSA. <a class="gap-tag" href="#gap-15">GAP-15</a>
   </td>
   <td>
-    Implement <code>GeneratedAKPKeyProviderFactory</code> (ML-DSA key generation). Update <code>DefaultKeyManager</code> fallback mechanism. Tracked under <a href="https://github.com/keycloak/keycloak/issues/48824">48824</a>.<br />
+    ML-DSA key provider implemented in <code>GeneratedMlDsaKeyProviderFactory</code> (<a href="https://github.com/keycloak/keycloak/issues/44142">#44142</a> closed). Complete end-to-end signing with ML-DSA <code>SignatureProviderFactory</code> (<a href="https://github.com/keycloak/keycloak/issues/43692">#43692</a>), bootstrap integration (row 46), and <code>CryptoProvider</code> routing.<br />
     <a href="domains/Domain_28_Generated_RSA_Signing_Keys.md" class="detail-link">→ View implementation plan</a>
   </td>
 </tr>
@@ -1056,10 +1061,10 @@
   <td>ECDSA key generation (quantum-vulnerable key pair)</td>
   <td>
     <span class="pqc pqc-blocked">BLOCKED</span><br />
-    Same gap as row 28 — no ML-DSA key generation provider. <a class="gap-tag" href="#gap-15">GAP-15</a>
+    ECDSA key generation is quantum-vulnerable. While <code>GeneratedMlDsaKeyProviderFactory</code> now exists (GAP-15 partially resolved), end-to-end ML-DSA signing remains blocked on signature provider and bootstrap support. <a class="gap-tag" href="#gap-15">GAP-15</a>
   </td>
   <td>
-    Covered by same <code>GeneratedAKPKeyProviderFactory</code> work as row 28.<br />
+    Complete ML-DSA signature provider and bootstrap integration.<br />
     <a href="domains/Domain_30_Generated_ECDSA_Signing_Keys.md" class="detail-link">→ View implementation plan</a>
   </td>
 </tr>
@@ -1077,10 +1082,10 @@
   <td>EdDSA key generation</td>
   <td>
     <span class="pqc pqc-blocked">BLOCKED</span><br />
-    Same gap as row 28 — no ML-DSA key generation provider. <a class="gap-tag" href="#gap-15">GAP-15</a>
+    EdDSA key generation is quantum-vulnerable. While <code>GeneratedMlDsaKeyProviderFactory</code> now exists (GAP-15 partially resolved), end-to-end ML-DSA signing remains blocked on signature provider and bootstrap support. <a class="gap-tag" href="#gap-15">GAP-15</a>
   </td>
   <td>
-    Covered by same <code>GeneratedAKPKeyProviderFactory</code> work as row 28.<br />
+    Complete ML-DSA signature provider and bootstrap integration.<br />
     <a href="domains/Domain_31_Generated_EdDSA_Signing_Keys.md" class="detail-link">→ View implementation plan</a>
   </td>
 </tr>
@@ -1413,10 +1418,10 @@
   <td>RSA key pair generation bootstrapped automatically for every new realm at creation time</td>
   <td>
     <span class="pqc pqc-blocked">BLOCKED</span><br />
-    <code>createProviders()</code> hardcodes <code>rsa-generated</code> (SIG) and <code>rsa-enc-generated</code> (ENC, <code>Algorithm.RSA_OAEP</code>) as the only default providers. New realms will never get an ML-DSA or ML-KEM key by default until this bootstrap logic is extended. Even after ML-DSA <code>GeneratedAKPKeyProviderFactory</code> exists (GAP-15), new realms will not use it unless <code>DefaultKeyProviders</code> is updated.
+    <code>createProviders()</code> hardcodes <code>rsa-generated</code> (SIG) and <code>rsa-enc-generated</code> (ENC, <code>Algorithm.RSA_OAEP</code>) as the only default providers. New realms will never get an ML-DSA or ML-KEM key by default until this bootstrap logic is extended. Although <code>GeneratedMlDsaKeyProviderFactory</code> now exists (GAP-15), new realms will not generate ML-DSA keys automatically until <code>DefaultKeyProviders</code> is updated to bootstrap them.
   </td>
   <td>
-    Add conditional bootstrap of an ML-DSA SIG provider and an ML-KEM ENC provider in <code>createProviders()</code>, guarded by the same <code>hasProvider()</code> check pattern. Depends on GAP-15 / ML-DSA key provider work being completed first.
+    Add conditional bootstrap of an ML-DSA SIG provider and an ML-KEM ENC provider in <code>createProviders()</code>, guarded by the same <code>hasProvider()</code> check pattern. Depends on ML-DSA key provider and signature provider work.
   <br />
     <a href="domains/Domain_46_Realm_Bootstrap.md" class="detail-link">→ View implementation plan</a>
   </td>
@@ -1457,11 +1462,11 @@
   <td><span class="cat sign">SIGN</span></td>
   <td>Exposes realm public keys as JWKs — algorithm-agnostic at the serialisation layer</td>
   <td>
-    <span class="pqc pqc-blocked">BLOCKED</span><br />
-    <code>JWKSServerUtils.toJwk()</code> has explicit <code>if/else if</code> branches for <code>KeyType.RSA</code>, <code>KeyType.EC</code>, and <code>KeyType.OKP</code> only. An AKP (ML-DSA) key falls through all branches and returns <code>null</code>, meaning ML-DSA realm keys will be silently omitted from the public JWKS endpoint. Clients will never discover the realm's ML-DSA keys. <a class="gap-tag" href="#gap-26">GAP-26</a>
+    <span class="pqc pqc-partial">PARTIAL</span><br />
+    <code>JWKSServerUtils.toJwk()</code> now has an AKP branch (lines 66–67) calling <code>JWKBuilder.akp()</code> to serialise ML-DSA public keys to JWK format (<a class="gap-tag" href="#gap-26">GAP-26</a> resolved via commit <code>1b9c9a889a</code>). However, end-to-end token signing with ML-DSA keys remains blocked on signature provider and bootstrap support, and AKP JWK thumbprints are still missing (<a class="gap-tag" href="#gap-1">GAP-1</a>).
   </td>
   <td>
-    Add an <code>AKP</code> branch in <code>toJwk()</code> calling <code>JWKBuilder.akp()</code>. Straightforward one-branch addition; <code>JWKBuilder.akp()</code> already exists.
+    AKP branch added to <code>JWKSServerUtils.toJwk()</code> (<a class="gap-tag" href="#gap-26">GAP-26</a> resolved). Implement AKP JWK thumbprint (<a class="gap-tag" href="#gap-1">GAP-1</a> / <a href="https://github.com/keycloak/keycloak/issues/52815">#52815</a>) for complete JWK lifecycle.<br />
   <br />
     <a href="domains/Domain_48_Realm_JWKS_Endpoint.md" class="detail-link">→ View implementation plan</a>
   </td>
@@ -1730,8 +1735,8 @@ domain table above.</p>
 
 <tr id="gap-15">
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; font-weight:700;"><span class="gap-tag">GAP-15</span></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><strong>Realm Key Management — No ML-DSA Key Generation</strong></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; color:#991b1b; font-weight:600;">HIGH</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><strong>Realm Key Management — No ML-DSA Key Generation</strong> <span style="color:#166534; font-size:11px; font-weight:600;">(PARTIALLY RESOLVED)</span></td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; color:#d97706; font-weight:600;">HIGH (PARTIAL)</td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">1, 28, 29, 30, 31, 46</td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><a href="gaps/Github_issue_requirements_for_gaps.md#gap-15" style="color:#3b82d4; text-decoration:none; font-size:11px;">Full detail →</a></td>
 </tr>
@@ -1816,10 +1821,10 @@ domain table above.</p>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><a href="gaps/Github_issue_requirements_for_gaps.md#gap-25" style="color:#3b82d4; text-decoration:none; font-size:11px;">Full detail →</a></td>
 </tr>
 
-<tr id="gap-26" style="background:#f7f8fa;">
+<tr id="gap-26" style="background:#f0fdf4;">
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; font-weight:700;"><span class="gap-tag">GAP-26</span></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><strong>JWKS Endpoint — AKP Branch in JWKSServerUtils.toJwk()</strong></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; color:#991b1b; font-weight:600;">HIGH</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><strong>JWKS Endpoint — AKP Branch in JWKSServerUtils.toJwk()</strong> <span style="color:#166534; font-size:11px; font-weight:600;">(RESOLVED)</span></td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; color:#166534; font-weight:600;">RESOLVED</td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">48</td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><a href="gaps/Github_issue_requirements_for_gaps.md#gap-26" style="color:#3b82d4; text-decoration:none; font-size:11px;">Full detail →</a></td>
 </tr>
@@ -2028,7 +2033,7 @@ domain table above.</p>
 </tr>
 <tr>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><code>services/…/credential/CredentialPublicKeyConverter.java</code></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Converts WebAuthn4J <code>COSEKey</code> objects to/from a base64url-encoded CBOR byte string for database storage. Thin CBOR serialisation wrapper — no algorithm logic. The gap for WebAuthn PQC is in the FIDO2/COSE spec (row 14). No independent gap.</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Converts WebAuthn4J <code>COSEKey</code> objects to/from a base64url-encoded CBOR byte string for database storage. Thin CBOR serialisation wrapper — no algorithm logic. Keycloak-side WebAuthn ML-DSA COSE mappings are handled by <code>WebAuthnSignatureAlgorithms</code> under the <code>webauthn-ml-dsa</code> feature flag (row 14). No independent gap.</td>
 </tr>
 <tr style="background:#f7f8fa;">
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><code>server-spi/…/models/credential/WebAuthnCredentialModel.java</code></td>
@@ -2190,6 +2195,18 @@ domain table above.</p>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><code>services/src/main/java/org/keycloak/protocol/oid4vc/model/CredentialBuildConfig.java</code><br /><code>services/src/main/java/org/keycloak/protocol/oid4vc/model/SupportedCredentialConfiguration.java</code></td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">OID4VC credential configuration models that only consume <code>CredentialSigningAlgorithmResolver</code> / <code>MdocAlgorithm.fromJoseAlgorithm()</code>. No independent gap; covered by GAP-31 and row 24.</td>
 </tr>
+<tr style="background:#f7f8fa;">
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><code>services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProvider.java</code><br /><code>services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProviderFactory.java</code></td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Implements ML-DSA key generation provider (ID <code>mldsa-generated</code>) for ML-DSA-44/65/87, gated by <code>Profile.Feature.OAUTH_ML_DSA</code>. Calls <code>KeyPairGenerator.getInstance(algorithm)</code> directly. Covered under rows 1 and 28.</td>
+</tr>
+<tr>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><code>services/src/main/java/org/keycloak/crypto/WebAuthnSignatureAlgorithms.java</code></td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Maps ML-DSA-44/65/87 algorithm strings to WebAuthn4J <code>COSEAlgorithmIdentifier.ML_DSA_*</code> constants for WebAuthn/Passkey registration and verification, gated by <code>Profile.Feature.WEBAUTHN_ML_DSA</code>. Covered under row 14.</td>
+</tr>
+<tr style="background:#f7f8fa;">
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><code>services/src/main/java/org/keycloak/broker/oid4vp/RequestedCredentials.java</code><br /><code>services/src/main/java/org/keycloak/broker/provider/X509TrustMaterial.java</code><br /><code>core/src/main/java/org/keycloak/sdjwt/vp/TrustedSdJwtIssuerResolver.java</code></td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Non-cryptographic data models and resolvers for OID4VP requested credentials and trust material; no algorithm, key-type, or signature logic. No PQC relevance.</td>
+</tr>
 </tbody>
 </table>
 
@@ -2218,12 +2235,12 @@ domain table above.</p>
 </tr>
 <tr style="background:#f7f8fa;">
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><span class="pqc pqc-partial">PARTIAL</span></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; text-align:center; font-weight:600;">14</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; text-align:center; font-weight:600;">17</td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Mostly ready; specific gaps to fix (e.g., missing AKP cases, hardcoded fallbacks).</td>
 </tr>
 <tr>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><span class="pqc pqc-blocked">BLOCKED</span></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; text-align:center; font-weight:600;">27</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; text-align:center; font-weight:600;">25</td>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Require code changes before PQC can work (hardcoded algorithms, missing providers, bootstrap logic).</td>
 </tr>
 <tr style="background:#f7f8fa;">
@@ -2233,8 +2250,8 @@ domain table above.</p>
 </tr>
 <tr>
   <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;"><span class="pqc pqc-external">EXTERNAL DEPENDENCY</span></td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; text-align:center; font-weight:600;">3</td>
-  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Blocked on external specs (FAPI 2.0, CAEP, FIDO Alliance) or libraries (BC-FIPS, WildFly Elytron).</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top; text-align:center; font-weight:600;">2</td>
+  <td style="padding:6px 9px; border:1px solid #e5e7eb; vertical-align:top;">Blocked on external specs (FAPI 2.0, CAEP) or libraries (BC-FIPS, WildFly Elytron).</td>
 </tr>
 </tbody>
 </table>
@@ -2253,8 +2270,8 @@ domain table above.</p>
   <li><strong>GAP-2</strong> (Domains 18-20, 59-61): SAML XML Signature URIs for ML-DSA not registered</li>
   <li><strong>GAP-6</strong> (Domains 11, 13, 43): BC-FIPS 2.1.3 lacks ML-DSA — external blocker for FIPS deployments</li>
   <li><strong>GAP-8</strong> (Domains 16, 41): FAPI allowlist actively blocks ML-DSA — spec-gated on FAPI 2.0 — filed: <a href="https://github.com/keycloak/keycloak/issues/52819">#52819</a></li>
-  <li><strong>GAP-15</strong> (Domains 28, 30-31, 46): No ML-DSA key generation — covered by <a href="https://github.com/keycloak/keycloak/issues/48824">#48824</a></li>
-  <li><strong>GAP-26</strong> (Domain 48): JWKS endpoint omits AKP keys (returns null) — filed: <a href="https://github.com/keycloak/keycloak/issues/52815">#52815</a></li>
+  <li><strong>GAP-15</strong> (Domains 28, 30-31, 46): No ML-DSA key generation — keygen resolved via <code>GeneratedMlDsaKeyProviderFactory</code> (<a href="https://github.com/keycloak/keycloak/issues/44142">#44142</a> closed); bootstrap/signature provider follow-ups open (<a href="https://github.com/keycloak/keycloak/issues/48824">#48824</a>)</li>
+  <li><strong>GAP-26</strong> (Domain 48): JWKS endpoint omits AKP keys (returns null) — <strong>RESOLVED</strong> via commit <code>1b9c9a889a</code> (AKP branch added)</li>
   <li><strong>GAP-30</strong> (Domain 53): Client signature verifier RSA guard blocks ML-DSA assertions — filed: <a href="https://github.com/keycloak/keycloak/issues/52817">#52817</a></li>
 </ul>
 
@@ -2379,7 +2396,7 @@ domain table above.</p>
 </p>
 
 <footer>
-  <p>Last updated: 17 November 2026 (review findings applied: new GAP-32 — x5c certificate-chain leaf-key conversion (<code>X509CertificateChainValidator.toJwk()</code>) accepts only RSA/EC keys, corrected the "algorithm-agnostic" claims for <code>X5cKeyUtils</code> / <code>AttestationProofValidator</code>, rows 26 and 55 moved PENDING PROVIDERS → PARTIAL (status distribution now 27 / 14 / 14 / 5 / 3), added trust-material key files to rows 12, 26, 55, 62; GAP-22 [TODO] line 418 → 434; added DCQL and credential-config entries to Files Evaluated; verified all 63 domains and 32 GAPs against Keycloak main @ eafe81dd79)</p>
+  <p>Last updated: 30 November 2026 (review findings applied: GAP-26 resolved via GeneratedMlDsaKeyProvider and JWKS AKP branch; GAP-15 partially resolved; experimental WebAuthn ML-DSA support added; rows 14, 28, 48 moved to PARTIAL; OID4VP line numbers and TrustMaterialSdJwtIssuerResolver path updated; Status Distribution now 25 BLOCKED / 14 PENDING / 17 PARTIAL / 5 SAFE / 2 EXTERNAL)</p>
 </footer>
 </div>
 </body>

@@ -45,7 +45,7 @@ Each distinct use-case was classified as an independent **domain**. 63 domains w
 
 To update `pqc_overview.html` with the latest Keycloak PQC information, please read [README_UPDATE.md](README_UPDATE.md).
 
-**Last updated:** 17 November 2026 — Review findings from `findings/pqc_overview_review_findings_2026-11-17.md` applied: new GAP-32 (x5c certificate-chain leaf-key conversion in `X509CertificateChainValidator.toJwk()` accepts only RSA/EC; affects rows 12, 26, 55, 62); rows 26 and 55 moved PENDING PROVIDERS → PARTIAL (now 27 BLOCKED / 14 PENDING / 14 PARTIAL / 5 SAFE / 3 EXTERNAL); corrected `X5cKeyUtils`/`AttestationProofValidator` entries (not algorithm-agnostic); line-number refreshes for GAP-22 (434–435), GAP-9 `SamlService` (1059) and GAP-27 (288); Quarkus BOM 3.40.1 → 3.40.1.2 (bcprov stays 1.86). Keycloak HEAD `eafe81dd79`.
+**Last updated:** 30 November 2026 — Review findings from `findings/pqc_overview_review_findings_2026-11-30.md` applied: GAP-26 resolved via GeneratedMlDsaKeyProvider and JWKS AKP branch; GAP-15 partially resolved; experimental WebAuthn ML-DSA support added; rows 14, 28, 48 moved to PARTIAL (now 25 BLOCKED / 14 PENDING / 17 PARTIAL / 5 SAFE / 2 EXTERNAL); OID4VP line numbers and TrustMaterialSdJwtIssuerResolver path updated. Keycloak HEAD `ae47baf966`.
 
 ## PQC Readiness Accuracy Reviews
 
@@ -53,6 +53,7 @@ The following accuracy reviews have been conducted against the live Keycloak sou
 
 | Date | PQC Changes |
 |------|-------------|
+| 2026-11-30 | [pqc_overview_review_findings_2026-11-30.md](findings/pqc_overview_review_findings_2026-11-30.md) |
 | 2026-11-17 | [pqc_overview_review_findings_2026-11-17.md](findings/pqc_overview_review_findings_2026-11-17.md) |
 | 2026-10-17 | [pqc_overview_review_findings_2026-10-17.md](findings/pqc_overview_review_findings_2026-10-17.md) |
 | 2026-09-24 | [pqc_overview_review_findings_2026-09-24.md](findings/pqc_overview_review_findings_2026-09-24.md) |

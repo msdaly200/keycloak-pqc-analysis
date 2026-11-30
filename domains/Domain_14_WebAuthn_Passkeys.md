@@ -87,19 +87,15 @@ This method converts Keycloak's algorithm names (like "ES256") to COSE algorithm
 
 ## Current PQC State
 
-**EXTERNAL DEPENDENCY** — Standards ready, ecosystem not ready.
+**PARTIAL** — Experimental Keycloak-side support implemented; hardware authenticators and browser pass-through still in development.
 
-### Progress Update (as of investigation in #48826)
+### Progress Update (as of commit 764fe21dfc)
 
-**Standards layer (✅ COMPLETE):**
+**Standards & Library layer (✅ COMPLETE in Keycloak):**
 1. ✅ **NIST** finalized ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) in Aug 2024
 2. ✅ **IANA** assigned COSE algorithm identifiers: ML-DSA-44 (`-48`), ML-DSA-65 (`-49`), ML-DSA-87 (`-50`)
 3. ✅ **WebAuthn Level 3** (W3C CR, Jan 2026) is algorithm-agnostic
-4. ✅ **FIDO Alliance** published PQC commitment white paper (Feb 2024)
-
-**Library layer (⏳ READY, waiting on conformance tests):**
-5. ⏳ **WebAuthn4J** — ML-DSA support implemented in [PR #1337](https://github.com/webauthn4j/webauthn4j/pull/1337) based on [draft-ietf-cose-dilithium](https://datatracker.ietf.org/doc/draft-ietf-cose-dilithium/). **Blocked on FIDO Alliance conformance test vectors** — without those, interoperability testing is not possible. Progress tracked at [webauthn4j#1200](https://github.com/webauthn4j/webauthn4j/issues/1200).
-   - **Requires JDK 24+** ([JEP 497](https://openjdk.org/jeps/497)) OR BouncyCastle (already a Keycloak dependency)
+4. ✅ **WebAuthn4J 0.32.0.RELEASE** upgraded and `WebAuthnSignatureAlgorithms` implemented in Keycloak under `Profile.Feature.WEBAUTHN_ML_DSA` (`webauthn-ml-dsa`). Requires JDK 24+ or BouncyCastle non-FIPS.
 
 **Platform crypto layer (⏳ READY, not wired to WebAuthn yet):**
 6. ⏳ **Microsoft Windows CNG** — ML-DSA support GA (Nov 2025)
@@ -219,8 +215,8 @@ Update operator documentation to explain:
 **Tracked under:**
 - **[#48826](https://github.com/keycloak/keycloak/issues/48826)** - Investigate what is required for WebAuthn/passkeys to be PQC ready (CLOSED - investigation complete)
 - **[#50084](https://github.com/keycloak/keycloak/issues/50084)** - PQC support for WebAuthn/Passkeys (OPEN - implementation milestone)
-  - **[#50085](https://github.com/keycloak/keycloak/issues/50085)** - Upgrade webauthn4j to a version with ML-DSA support (OPEN)
-  - **[#50086](https://github.com/keycloak/keycloak/issues/50086)** - Add ML-DSA COSE algorithm IDs to WebAuthn policies (OPEN)
+  - **[#50085](https://github.com/keycloak/keycloak/issues/50085)** - Upgrade webauthn4j to a version with ML-DSA support (CLOSED via commit `764fe21dfc`)
+  - **[#50086](https://github.com/keycloak/keycloak/issues/50086)** - Add ML-DSA COSE algorithm IDs to WebAuthn policies (CLOSED via commit `764fe21dfc`)
 
 **Status:** Standards and library layer ready, **blocked on ecosystem** (conformance tests, browsers, authenticators).
 

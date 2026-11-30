@@ -5,8 +5,8 @@
 > detail. Gap numbering matches the HTML's `GAP-N` tags exactly.
 
 **Total gaps:** 32 (GAP-1 through GAP-32)
-**Keycloak HEAD at verification:** `eafe81dd79`
-**Last reconciled:** 2026-11-17
+**Keycloak HEAD at verification:** `ae47baf966`
+**Last reconciled:** 2026-11-30
 
 ---
 
@@ -225,12 +225,12 @@ The RS256 special-case is removed or extended to handle ML-DSA.
 |-------|-------|
 | **Severity** | MEDIUM |
 | **Domains Affected** | 35 |
-| **Affected File(s)** | `server-spi-private/src/main/java/org/keycloak/models/Constants.java` (line 68); `services/src/main/java/org/keycloak/jose/jws/DefaultTokenManager.java` (line 240) |
+| **Affected File(s)** | `server-spi-private/src/main/java/org/keycloak/models/Constants.java` (line 73); `services/src/main/java/org/keycloak/jose/jws/DefaultTokenManager.java` (line 240) |
 | **GitHub Issue** | [#48823](https://github.com/keycloak/keycloak/issues/48823) (document) |
 
 ### Description & Impact
 
-`DEFAULT_SIGNATURE_ALGORITHM = Algorithm.RS256` (line 68) is the ultimate fallback for all token signing when neither client nor realm has configured an algorithm. `DefaultTokenManager` returns this constant at line 240. Any incomplete PQC migration (realm default updated but client attributes not set) will silently revert to classical RS256. Operators and documentation must explicitly flag this transition risk.
+`DEFAULT_SIGNATURE_ALGORITHM = Algorithm.RS256` (line 73) is the ultimate fallback for all token signing when neither client nor realm has configured an algorithm. `DefaultTokenManager` returns this constant at line 240. Any incomplete PQC migration (realm default updated but client attributes not set) will silently revert to classical RS256. Operators and documentation must explicitly flag this transition risk.
 
 ### Resolution Criteria
 
@@ -282,18 +282,18 @@ The example config uses a PQC-safe key exchange or deployment documentation advi
 
 | Field | Value |
 |-------|-------|
-| **Severity** | HIGH |
+| **Severity** | HIGH (Partially Resolved) |
 | **Domains Affected** | 1, 28, 29, 30, 31, 46 |
-| **Affected File(s)** | `services/src/main/java/org/keycloak/keys/GeneratedRsaKeyProviderFactory.java`; `services/src/main/java/org/keycloak/keys/GeneratedEcdsaKeyProviderFactory.java`; `services/src/main/java/org/keycloak/keys/GeneratedEddsaKeyProviderFactory.java`; `services/src/main/java/org/keycloak/keys/DefaultKeyManager.java`; `common/src/main/java/org/keycloak/common/crypto/CryptoProvider.java` |
-| **GitHub Issue** | [#44142](https://github.com/keycloak/keycloak/issues/44142) / [#48824](https://github.com/keycloak/keycloak/issues/48824) |
+| **Affected File(s)** | `services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProvider.java`; `services/src/main/java/org/keycloak/keys/GeneratedMlDsaKeyProviderFactory.java`; `services/src/main/java/org/keycloak/keys/DefaultKeyProviders.java`; `common/src/main/java/org/keycloak/common/crypto/CryptoProvider.java` |
+| **GitHub Issue** | [#44142](https://github.com/keycloak/keycloak/issues/44142) (CLOSED) / [#48824](https://github.com/keycloak/keycloak/issues/48824) (follow-ups) |
 
 ### Description & Impact
 
-No `GeneratedAKPKeyProviderFactory` (or equivalent) exists for ML-DSA key generation (confirmed: no `GeneratedAKP*.java` or `GeneratedMLDsa*.java` found outside test paths). `DefaultKeyManager.createFallbackKeys()` does not know about ML-DSA. `CryptoProvider.getKeyPairGen(String algorithm)` would need to support ML-DSA algorithm names. This is the foundational gap — until ML-DSA key providers exist, no other ML-DSA signing work can be completed end-to-end.
+`GeneratedMlDsaKeyProvider` and `GeneratedMlDsaKeyProviderFactory` (ID `mldsa-generated`) were implemented in commit `1b9c9a889a` (closing [#44142](https://github.com/keycloak/keycloak/issues/44142)), satisfying the primary key-generation criterion under the experimental `oauth-ml-dsa` feature flag. However, follow-up gaps remain open: (1) `DefaultKeyProviders.createProviders()` still bootstraps RSA only (row 46); (2) no ML-DSA `SignatureProviderFactory` exists; (3) key generation uses `KeyPairGenerator.getInstance()` directly without routing through `CryptoProvider` (impacting FIPS mode and Elytron); and (4) `JavaAlgorithm` has no ML-DSA entries.
 
 ### Resolution Criteria
 
-At least one `GeneratedAKP*.java` or `GeneratedMLDsa*.java` file exists outside test paths.
+ML-DSA key provider exists (resolved) and is integrated into default realm bootstrap (`DefaultKeyProviders`), signature provider SPI, and `CryptoProvider` abstractions.
 
 ---
 
@@ -455,16 +455,16 @@ The static constant is replaced with a dynamic lookup merging registered asymmet
 |-------|-------|
 | **Severity** | HIGH |
 | **Domains Affected** | 62 |
-| **Affected File(s)** | `services/src/main/java/org/keycloak/broker/oid4vp/OID4VPIdentityProvider.java` (lines 85, 210–211) |
+| **Affected File(s)** | `services/src/main/java/org/keycloak/broker/oid4vp/OID4VPIdentityProvider.java` (lines 75, 175–176) |
 | **GitHub Issue** | *None — needs new issue under [#45168](https://github.com/keycloak/keycloak/issues/45168)* |
 
 ### Description & Impact
 
-`ACCEPTED_ALGORITHMS = List.of(Algorithm.ES256)` (line 85) is used by `OID4VPIdentityProviderEndpoint.requireAcceptedAlgorithm()` to actively reject all non-ES256 VP token signatures at runtime, including ML-DSA. `signingKey()` (lines 210–211) hardcodes ES256 for both active-key lookup (`getKeyIncludingDisabled`) and kid-based lookup (`getActiveKey`), preventing ML-DSA key selection. Even after ML-DSA providers exist, OID4VP will silently fail at the algorithm enforcement layer.
+`ACCEPTED_ALGORITHMS = List.of(Algorithm.ES256)` (line 75) is used by `OID4VPIdentityProviderEndpoint.requireAcceptedAlgorithm()` to actively reject all non-ES256 VP token signatures at runtime, including ML-DSA. `signingKey()` (lines 175–176) hardcodes ES256 for both active-key lookup (`getKeyIncludingDisabled`) and kid-based lookup (`getActiveKey`), preventing ML-DSA key selection. Even after ML-DSA providers exist, OID4VP will silently fail at the algorithm enforcement layer.
 
 ### Resolution Criteria
 
-`ACCEPTED_ALGORITHMS` is configurable or includes ML-DSA; the hardcoded ES256 lookups at lines 210–211 are replaced with configurable/SPI-driven selection.
+`ACCEPTED_ALGORITHMS` is configurable or includes ML-DSA; the hardcoded ES256 lookups at lines 175–176 are replaced with configurable/SPI-driven selection.
 
 ---
 
@@ -491,18 +491,18 @@ HAIP spec updated to specify ML-KEM; implementation follows accordingly.
 
 | Field | Value |
 |-------|-------|
-| **Severity** | HIGH |
+| **Severity** | RESOLVED |
 | **Domains Affected** | 48 |
-| **Affected File(s)** | `services/src/main/java/org/keycloak/protocol/oidc/utils/JWKSServerUtils.java` (lines 59–65) |
-| **GitHub Issue** | Check [#44141](https://github.com/keycloak/keycloak/issues/44141) (CLOSED) or [#43692](https://github.com/keycloak/keycloak/issues/43692) |
+| **Affected File(s)** | `services/src/main/java/org/keycloak/protocol/oidc/utils/JWKSServerUtils.java` (lines 66–67) |
+| **GitHub Issue** | Resolved in commit `1b9c9a889a` ([#55099](https://github.com/keycloak/keycloak/pull/55099), closes [#44142](https://github.com/keycloak/keycloak/issues/44142)); part of [#52815](https://github.com/keycloak/keycloak/issues/52815) |
 
 ### Description & Impact
 
-`JWKSServerUtils.toJwk()` has explicit `if/else if` branches for `KeyType.RSA` (line 59), `KeyType.EC` (line 61), and `KeyType.OKP` (line 63) only. An AKP (ML-DSA) key falls through all branches and returns `null`, meaning ML-DSA realm keys will be silently omitted from the public JWKS endpoint (`/protocol/openid-connect/certs`). Clients will never discover the realm's ML-DSA keys. `JWKBuilder.akp()` already exists — this is a straightforward one-branch addition.
+**RESOLVED:** Commit `1b9c9a889a` added an AKP branch to `JWKSServerUtils.toJwk()` (lines 66–67) calling `JWKBuilder.akp()`. ML-DSA public keys are now serialised to JWK format for the public JWKS endpoint.
 
 ### Resolution Criteria
 
-An `AKP` branch appears in `toJwk()` calling `JWKBuilder.akp()`.
+An `AKP` branch appears in `toJwk()` calling `JWKBuilder.akp()`. *(Met at HEAD `ae47baf966`)*
 
 ---
 
@@ -607,7 +607,7 @@ An ML-DSA entry (e.g. mapping `Algorithm.ML_DSA_44/65/87` to COSE identifiers) a
 |-------|-------|
 | **Severity** | MEDIUM |
 | **Domains Affected** | 12, 26, 55, 62 |
-| **Affected File(s)** | `core/src/main/java/org/keycloak/crypto/X509CertificateChainValidator.java` (`toJwk`, lines 116–126); `services/src/main/java/org/keycloak/protocol/oid4vc/issuance/keybinding/X5cKeyUtils.java`; `server-spi-private/src/main/java/org/keycloak/broker/provider/TrustMaterialIdentityProvider.java` (lines 51–82); `services/src/main/java/org/keycloak/broker/provider/TrustMaterialResolver.java` (lines 80–110); `server-spi-private/src/main/java/org/keycloak/broker/provider/TrustMaterialSdJwtIssuerResolver.java` (line 65) |
+| **Affected File(s)** | `core/src/main/java/org/keycloak/crypto/X509CertificateChainValidator.java` (`toJwk`, lines 116–126); `services/src/main/java/org/keycloak/protocol/oid4vc/issuance/keybinding/X5cKeyUtils.java`; `server-spi-private/src/main/java/org/keycloak/broker/provider/TrustMaterialIdentityProvider.java` (lines 51–82); `services/src/main/java/org/keycloak/broker/provider/TrustMaterialResolver.java` (lines 80–110); `services/src/main/java/org/keycloak/broker/provider/TrustMaterialSdJwtIssuerResolver.java` (line 65) |
 | **GitHub Issue** | Under [#48821](https://github.com/keycloak/keycloak/issues/48821) (create sub-issue) or combine with GAP-22 under [#43684](https://github.com/keycloak/keycloak/issues/43684) |
 
 ### Description & Impact

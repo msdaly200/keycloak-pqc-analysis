@@ -8,58 +8,44 @@ Public JWKS endpoint (`/protocol/openid-connect/certs`) that exposes realm publi
 
 ## Gap
 
-**AKP keys return null and are silently omitted from JWKS.**
+**GAP-26 RESOLVED:** An AKP branch was added to `JWKSServerUtils.toJwk()` in commit `1b9c9a889a` (#55099, closes #44142).
 
-**File:** `services/src/main/java/org/keycloak/protocol/oidc/utils/JWKSServerUtils.java:59-65`
+**File:** `services/src/main/java/org/keycloak/protocol/oidc/utils/JWKSServerUtils.java:66-67`
 
-**Current code:**
+**Code at HEAD:**
 
 ```java
 if (key.getType().equals(KeyType.RSA)) {
-    return JWKBuilder.create().rs256(key.getPublicKey());
+    b.rs256((PublicKey) key.getPublicKey());
 } else if (key.getType().equals(KeyType.EC)) {
-    return JWKBuilder.create().ec(key.getPublicKey());
+    b.ec((PublicKey) key.getPublicKey());
 } else if (key.getType().equals(KeyType.OKP)) {
-    return JWKBuilder.create().okp(key.getPublicKey());
+    b.okp((PublicKey) key.getPublicKey());
+} else if (key.getType().equals(KeyType.AKP)) {
+    b.akp((PublicKey) key.getPublicKey());
 }
-// NO AKP CASE → returns null
 ```
 
-**The problem:**
-
-AKP (ML-DSA) keys fall through all branches and return `null`. These `null` values are filtered out before serialization, meaning **ML-DSA realm keys are silently omitted** from the public JWKS endpoint.
-
-**Impact:** Clients will never discover the realm's ML-DSA keys, breaking token verification and encrypted request objects.
+**Remaining considerations:**
+While ML-DSA realm public keys are now serialized to the public JWKS endpoint, end-to-end token signing requires signature provider factories and default bootstrap integration. Additionally, AKP JWK thumbprints (GAP-1) remain open.
 
 ## Current PQC State
 
-**BLOCKED**
+**PARTIAL** (GAP-26 resolved; end-to-end signing and AKP thumbprints pending)
 
 ## Required Changes
 
-**Add AKP branch (one-line fix):**
-
-```java
-if (key.getType().equals(KeyType.RSA)) {
-    return JWKBuilder.create().rs256(key.getPublicKey());
-} else if (key.getType().equals(KeyType.EC)) {
-    return JWKBuilder.create().ec(key.getPublicKey());
-} else if (key.getType().equals(KeyType.OKP)) {
-    return JWKBuilder.create().okp(key.getPublicKey());
-} else if (key.getType().equals(KeyType.AKP)) {
-    return JWKBuilder.create().akp(key.getPublicKey());  // ADD THIS
-}
-```
-
-`JWKBuilder.akp()` already exists, so this is a straightforward addition.
+1. ✅ **JWKSServerUtils.toJwk() AKP branch** — Implemented in commit `1b9c9a889a`.
+2. ⏳ **AKP JWK Thumbprint (GAP-1)** — Implement AKP thumbprints in `JWKSUtils.computeThumbprint()`.
 
 ## Dependencies
 
-**JWKBuilder.akp()** — already exists (no blocker)
+- **GAP-1** — JWK Thumbprint for AKP keys (tracked under [#52815](https://github.com/keycloak/keycloak/issues/52815))
 
 ## GitHub Issue Status
 
-Needs GitHub issue under [#43690](https://github.com/keycloak/keycloak/issues/43690) with **HIGH** priority
+- **GAP-26** resolved in [#55099](https://github.com/keycloak/keycloak/pull/55099) (closes [#44142](https://github.com/keycloak/keycloak/issues/44142)).
+- **GAP-1** tracked under [#52815](https://github.com/keycloak/keycloak/issues/52815).
 
 ---
 
